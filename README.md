@@ -1,5 +1,10 @@
 # WhatsApp AutoGen Multi-Agent Bot
 
+> **Status:** personal prototype (March 2026). It automates a personal WhatsApp account through the unofficial `whatsapp-web.js` library, which is suitable for experiments only; a production deployment would use the official **WhatsApp Business Cloud API**. Nothing in this repository is a hosted service.
+>
+> **Privacy and data:** the repository ships **no databases, logs or session files**. `data/` is created at runtime and is git-ignored. If you run the bot, you are the data controller for the conversations it stores — see *Privacy and data handling* below.
+
+
 A sophisticated WhatsApp chatbot powered by Microsoft's AutoGen multi-agent framework and Azure OpenAI GPT-4. This bot uses specialized AI agents to provide intelligent, context-aware responses through your personal WhatsApp number.
 
 ## 🚀 Quick Start
@@ -314,6 +319,15 @@ railway login
 railway init
 railway up
 ```
+
+
+## 🔒 Privacy and data handling
+
+- Conversations, contacts, admin sessions and logs are written under `data/` (SQLite + log files) **on the machine running the bot only**; the folder is git-ignored and must never be committed.
+- WhatsApp session credentials live in `.wwebjs_auth/` (git-ignored). Treat them like passwords.
+- To purge stored data: stop the bot and delete `data/database.db` and `data/logs/`.
+- Messages are sent to the configured LLM provider (Azure OpenAI by default); review your provider's data-retention terms before using the bot with real contacts.
+- Automating a personal WhatsApp account may violate WhatsApp's Terms of Service and can get the number banned; use a test number.
 
 ## 📋 Monitoring & Maintenance
 

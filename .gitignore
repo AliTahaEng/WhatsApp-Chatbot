@@ -22,3 +22,14 @@ data/session/
 # OS
 .DS_Store
 Thumbs.db
+
+# runtime data - never commit
+data/
+python/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+logs/
