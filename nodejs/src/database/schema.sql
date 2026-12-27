@@ -1,4 +1,4 @@
--- WhatsApp AutoGen Bot Database Schema
+-- WhatsApp bot Database Schema
 -- SQLite Database Schema for complete bot functionality
 
 -- =====================================================
@@ -144,44 +144,6 @@ CREATE TABLE IF NOT EXISTS config (
 );
 
 -- =====================================================
--- MANUAL MESSAGES TABLE (Admin)
--- =====================================================
-CREATE TABLE IF NOT EXISTS manual_messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    admin_id TEXT NOT NULL,
-    target_contact TEXT NOT NULL,
-    message TEXT NOT NULL,
-    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    status TEXT DEFAULT 'sent'
-);
-
--- =====================================================
--- ADMIN ACTIONS TABLE
--- =====================================================
-CREATE TABLE IF NOT EXISTS admin_actions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    admin_id TEXT NOT NULL,
-    action_type TEXT NOT NULL,
-    target_contact TEXT,
-    details TEXT,
-    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- =====================================================
--- MANUAL OVERRIDES TABLE
--- =====================================================
-CREATE TABLE IF NOT EXISTS manual_overrides (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    contact_id TEXT NOT NULL,
-    override_type TEXT NOT NULL,                -- 'manual', 'pause', 'priority'
-    reason TEXT,
-    admin_id TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    expires_at DATETIME,
-    status TEXT DEFAULT 'active'                -- 'active', 'expired', 'removed'
-);
-
--- =====================================================
 -- NOTIFICATIONS TABLE
 -- =====================================================
 CREATE TABLE IF NOT EXISTS notifications (
@@ -200,7 +162,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- =====================================================
 CREATE TABLE IF NOT EXISTS allowed_contacts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    contact_id TEXT UNIQUE NOT NULL,          -- WhatsApp ID (e.g., 201080929617@c.us)
+    contact_id TEXT UNIQUE NOT NULL,          -- WhatsApp ID (e.g., 15550100@c.us)
     name TEXT,                                 -- Friendly name
     added_by TEXT DEFAULT 'admin',
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -262,11 +224,7 @@ CREATE INDEX IF NOT EXISTS idx_logs_timestamp ON system_logs(timestamp);
 CREATE INDEX IF NOT EXISTS idx_logs_level ON system_logs(level);
 CREATE INDEX IF NOT EXISTS idx_logs_component ON system_logs(component);
 
-CREATE INDEX IF NOT EXISTS idx_overrides_contact ON manual_overrides(contact_id);
-CREATE INDEX IF NOT EXISTS idx_overrides_status ON manual_overrides(status);
 
-CREATE INDEX IF NOT EXISTS idx_admin_actions_type ON admin_actions(action_type);
-CREATE INDEX IF NOT EXISTS idx_admin_actions_timestamp ON admin_actions(timestamp);
 
 CREATE INDEX IF NOT EXISTS idx_notifications_type ON notifications(notification_type);
 CREATE INDEX IF NOT EXISTS idx_notifications_severity ON notifications(severity);

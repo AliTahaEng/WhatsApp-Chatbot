@@ -268,20 +268,4 @@ INSERT OR IGNORE INTO system_config (category, key, value, description) VALUES
     ('dashboard', 'max_log_entries', '1000', 'Maximum log entries to display'),
     ('performance', 'cleanup_interval_hours', '24', 'Cleanup interval for old data');
 
--- Create default admin user (password: admin123 - CHANGE IN PRODUCTION)
--- Password hash for 'admin123' with bcrypt rounds=12
-INSERT OR IGNORE INTO admin_users (id, username, email, password_hash, status) VALUES
-    ('default-admin-id', 'admin', 'admin@localhost', '$2b$12$rH8P5qY9P7E3xM4Z1bN9.uK3Y7w8fX6V5S2qR1dH9J8L0bK3M7eN2', 'active');
-
--- Insert sample performance metrics for testing
-INSERT OR IGNORE INTO performance_metrics (metric_name, metric_value, metric_unit, category) VALUES
-    ('response_time', 1200, 'ms', 'api'),
-    ('memory_usage', 256, 'mb', 'system'),
-    ('active_sessions', 3, 'count', 'dashboard'),
-    ('error_rate', 2.5, 'percentage', 'system');
-
--- Insert sample security event for testing
-INSERT OR IGNORE INTO security_events (event_type, severity, source_ip, description) VALUES
-    ('system_start', 'low', '127.0.0.1', 'Admin system initialized successfully');
-
 PRAGMA foreign_keys = ON;

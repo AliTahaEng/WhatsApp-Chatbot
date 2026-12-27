@@ -93,17 +93,9 @@ class SQLiteAdapter extends IDatabase {
     }
 
     async executeScript(script) {
-        const statements = script.split(';').filter(stmt => stmt.trim().length > 0);
-
-        for (const statement of statements) {
-            try {
-                await this.executeRun(statement.trim());
-            } catch (error) {
-                if (!error.message.includes('already exists')) {
-                    logger.debug(`SQLite statement execution: ${error.message}`);
-                }
-            }
-        }
+        await new Promise((resolve, reject) => {
+            this.db.exec(script, (error) => error ? reject(error) : resolve());
+        });
 
         logger.info('✅ SQLite script executed successfully');
     }
@@ -317,7 +309,7 @@ class SQLiteAdapter extends IDatabase {
             `INSERT OR REPLACE INTO rate_limits 
              (contact_id, window_start, window_type, message_count) 
              VALUES (?, ?, ?, ?)`,
-            [contactId, windowStart, windowType, messageCount]
+            [contactId, windowStart.toISOString(), windowType, messageCount]
         );
     }
 
