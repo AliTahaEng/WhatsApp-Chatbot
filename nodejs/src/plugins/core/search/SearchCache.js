@@ -2,7 +2,6 @@
  * SearchCache
  * 
  * In-memory cache for search results with TTL
- * Follows Performance Best Practices from DEVELOPMENT_PRINCIPLES.md
  */
 
 class SearchCache {

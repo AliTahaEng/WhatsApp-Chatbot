@@ -12,7 +12,7 @@ class WeatherPlugin {
         this.name = 'weather';
         this.version = '1.0.0';
         this.description = 'Get weather information for any location';
-        this.author = 'WhatsApp AutoGen Bot';
+        this.author = 'WhatsApp bot';
         this.type = 'tool';
 
         this.defaultConfig = {

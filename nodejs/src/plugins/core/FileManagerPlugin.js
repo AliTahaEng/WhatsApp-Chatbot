@@ -13,7 +13,7 @@ class FileManagerPlugin {
         this.name = 'file-manager';
         this.version = '1.0.0';
         this.description = 'Manage files and directories safely';
-        this.author = 'WhatsApp AutoGen Bot';
+        this.author = 'WhatsApp bot';
         this.type = 'tool';
 
         this.defaultConfig = {
@@ -140,10 +140,11 @@ class FileManagerPlugin {
     validatePath(filename) {
         // Remove path traversal attempts
         const sanitized = path.normalize(filename).replace(/^(\.\.[\/\\])+/, '');
-        const fullPath = path.join(this.config.baseDirectory, sanitized);
+        const base = path.resolve(this.config.baseDirectory);
+        const fullPath = path.join(base, sanitized);
 
         // Ensure path is within base directory
-        if (!fullPath.startsWith(path.resolve(this.config.baseDirectory))) {
+        if (fullPath !== base && !fullPath.startsWith(base + path.sep)) {
             throw new Error('Access denied: Path outside allowed directory');
         }
 

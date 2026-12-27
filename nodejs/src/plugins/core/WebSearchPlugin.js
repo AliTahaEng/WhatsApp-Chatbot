@@ -8,12 +8,7 @@
  *   3. Translates Arabic queries to English automatically
  *   4. Returns comprehensive information + source URLs
  *
- * Falls back to Node.js providers if Python bridge is unavailable.
- *
- * Follows DEVELOPMENT_PRINCIPLES.md:
- * - Dependency Injection (receives container)
- * - Graceful Degradation (Python → Node.js fallback)
- * - Performance Best Practices (caching)
+ * Says that research is unavailable when the Python process is not running.
  */
 
 const logger = require('../../utils/logger');
@@ -24,7 +19,7 @@ class WebSearchPlugin {
         this.name = 'web-search';
         this.version = '3.0.0';
         this.description = 'Deep web research with iterative search, content extraction, and source citations';
-        this.author = 'WhatsApp AutoGen Bot';
+        this.author = 'WhatsApp bot';
         this.type = 'tool';
 
         this.defaultConfig = {
@@ -52,7 +47,7 @@ class WebSearchPlugin {
                     }
                 },
                 examples: [
-                    { query: 'Jeffrey Epstein', maxResults: 3 },
+                    { query: 'how do heat pumps work', maxResults: 3 },
                     { query: 'ما هو الذكاء الاصطناعي', maxResults: 3 },
                     { query: 'latest quantum computing breakthroughs', maxResults: 3 }
                 ],
@@ -78,10 +73,10 @@ class WebSearchPlugin {
             try {
                 this.pythonBridge = container.resolve('PythonBridge');
                 if (this.pythonBridge && this.pythonBridge.isReady()) {
-                    logger.info('� Web Search Plugin v3 initialized (Python ResearchService)');
+                    logger.info('🔬 Web Search Plugin v3 initialized (Python ResearchService)');
                 } else {
                     this.pythonBridge = null;
-                    logger.warn('� Web Search Plugin v3 initialized (Python bridge not ready — will retry at search time)');
+                    logger.warn('🔬 Web Search Plugin v3 initialized (Python bridge not ready — will retry at search time)');
                 }
             } catch (error) {
                 this.pythonBridge = null;
@@ -104,12 +99,12 @@ class WebSearchPlugin {
             if (this.cache) {
                 const cached = this.cache.get('research', query, { maxResults });
                 if (cached) {
-                    logger.debug(`� Cache hit for: ${query}`);
+                    logger.debug(`🔬 Cache hit for: ${query}`);
                     return cached;
                 }
             }
 
-            logger.info(`� Starting research for: "${query}"`);
+            logger.info(`🔬 Starting research for: "${query}"`);
 
             // Primary: delegate to Python ResearchService
             let result = await this._researchViaPython(query, maxResults);
@@ -140,7 +135,7 @@ class WebSearchPlugin {
         }
 
         if (!bridge || !bridge.isReady()) {
-            logger.warn('� Python bridge unavailable for research');
+            logger.warn('🔬 Python bridge unavailable for research');
             return {
                 query,
                 summary: 'Research service unavailable. Python bridge is not connected.',
@@ -150,7 +145,7 @@ class WebSearchPlugin {
             };
         }
 
-        logger.debug(`� Sending research request to Python: "${query}"`);
+        logger.debug(`🔬 Sending research request to Python: "${query}"`);
 
         const result = await bridge.sendRequest('web_research', {
             query,
@@ -160,7 +155,7 @@ class WebSearchPlugin {
             }
         }, this.config.timeout);
 
-        logger.info(`� Research complete: ${result.source_count || 0} sources collected`);
+        logger.info(`🔬 Research complete: ${result.source_count || 0} sources collected`);
 
         return result;
     }
@@ -168,9 +163,9 @@ class WebSearchPlugin {
     async cleanup() {
         if (this.cache) {
             const cleaned = this.cache.cleanup();
-            logger.debug(`� Cleaned ${cleaned} expired cache entries`);
+            logger.debug(`🔬 Cleaned ${cleaned} expired cache entries`);
         }
-        logger.info('� Web Search Plugin cleaned up');
+        logger.info('🔬 Web Search Plugin cleaned up');
     }
 }
 

@@ -264,12 +264,12 @@ class PluginManager {
             let result;
 
             // Execute tool with timeout
-            result = await Promise.race([
-                tool.handler.execute(parameters, context),
-                new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('Tool execution timeout')), this.config.pluginTimeout)
-                )
-            ]);
+            let timer;
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('Tool execution timeout')), this.config.pluginTimeout);
+            });
+            result = await Promise.race([tool.handler.execute(parameters, context), timeout])
+                .finally(() => clearTimeout(timer));
 
             const executionTime = Date.now() - startTime;
 

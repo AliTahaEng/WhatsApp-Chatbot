@@ -11,7 +11,7 @@ class CalculatorPlugin {
         this.name = 'calculator';
         this.version = '1.0.0';
         this.description = 'Perform mathematical calculations and evaluate expressions';
-        this.author = 'WhatsApp AutoGen Bot';
+        this.author = 'WhatsApp bot';
         this.type = 'tool';
 
         this.defaultConfig = {
@@ -177,8 +177,7 @@ class CalculatorPlugin {
     }
 
     sanitizeExpression(expr) {
-        // Remove potentially dangerous characters
-        let sanitized = expr.replace(/[^0-9+\-*/.()^%\s,a-z]/gi, '');
+        let sanitized = expr;
 
         // Replace common math functions
         const replacements = {
@@ -201,6 +200,14 @@ class CalculatorPlugin {
             'e': 'Math.E'
         };
 
+        // The result is run as JavaScript, so nothing but arithmetic may pass:
+        // known names, and points only inside numbers
+        const rest = expr.replace(/(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/gi, ' ').replace(/[a-z][a-z0-9]*/gi,
+            name => Object.hasOwn(replacements, name.toLowerCase()) ? ' ' : name);
+        if (/[^\s+\-*/()^%,]/.test(rest)) {
+            throw new Error('Only numbers, operators and functions such as sqrt() are allowed');
+        }
+
         for (const [key, value] of Object.entries(replacements)) {
             const regex = new RegExp(`\\b${key}\\b`, 'gi');
             sanitized = sanitized.replace(regex, value);
@@ -214,8 +221,7 @@ class CalculatorPlugin {
 
     evaluateExpression(expr) {
         try {
-            // Use Function constructor for safe evaluation
-            // Note: In production, consider using a proper math parser library
+            // Only what sanitizeExpression() let through arrives here
             const result = Function(`"use strict"; return (${expr})`)();
 
             if (typeof result !== 'number' || !isFinite(result)) {
