@@ -18,7 +18,7 @@ class DocumentExtractor {
     async initialize() {
         // Try to load optional dependencies
         try {
-            this.pdfParser = require('pdf-parse');
+            this.pdfParser = require('pdf-parse').PDFParse;
         } catch (e) {
             logger.warn('⚠️ pdf-parse not installed — PDF extraction disabled. Run: npm install pdf-parse');
         }
@@ -76,18 +76,18 @@ class DocumentExtractor {
         }
 
         try {
-            const data = await this.pdfParser(buffer, {
-                max: options.maxPages || 0 // 0 = all pages
-            });
+            const parser = new this.pdfParser({ data: buffer });
+            const data = await parser.getText({ first: options.maxPages, pageJoiner: '' })
+                .finally(() => parser.destroy());
 
             const text = data.text || '';
             const truncated = options.maxChars ? text.substring(0, options.maxChars) : text;
 
-            logger.info(`📄 PDF extracted: ${data.numpages} pages, ${text.length} chars`);
+            logger.info(`📄 PDF extracted: ${data.total} pages, ${text.length} chars`);
 
             return {
                 text: truncated.trim(),
-                pages: data.numpages,
+                pages: data.total,
                 totalChars: text.length,
                 truncated: truncated.length < text.length,
                 provider: 'DocumentExtractor (pdf-parse)'

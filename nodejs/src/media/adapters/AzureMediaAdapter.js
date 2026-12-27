@@ -48,7 +48,7 @@ class AzureMediaAdapter extends IMediaProcessor {
             if (this.config.whisperDeployment) {
                 this.whisperClient = new OpenAI({
                     apiKey: this.config.apiKey,
-                    baseURL: `${this.config.endpoint}/openai/deployments/${this.config.whisperDeployment}`,
+                    baseURL: `${this.config.endpoint.replace(/\/+$/, '')}/openai/deployments/${this.config.whisperDeployment}`,
                     defaultQuery: { 'api-version': this.config.apiVersion },
                     defaultHeaders: { 'api-key': this.config.apiKey }
                 });
@@ -58,7 +58,7 @@ class AzureMediaAdapter extends IMediaProcessor {
             if (this.config.visionDeployment) {
                 this.visionClient = new OpenAI({
                     apiKey: this.config.apiKey,
-                    baseURL: `${this.config.endpoint}/openai/deployments/${this.config.visionDeployment}`,
+                    baseURL: `${this.config.endpoint.replace(/\/+$/, '')}/openai/deployments/${this.config.visionDeployment}`,
                     defaultQuery: { 'api-version': this.config.apiVersion },
                     defaultHeaders: { 'api-key': this.config.apiKey }
                 });
