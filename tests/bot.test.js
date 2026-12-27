@@ -1,7 +1,8 @@
 /**
  * The bot as `npm start` runs it, with WhatsApp and Azure OpenAI replaced.
- * The Python process is the real one: PYTHON_EXECUTABLE, or python3 from the PATH.
+ * The Python process is the real one: PYTHON_EXECUTABLE from .env, or python3 from the PATH.
  */
+require('dotenv').config();
 const { FakeWhatsApp, fakeAzure, temporaryDatabase } = require('./helpers');
 
 const USER = '15550001@c.us';
