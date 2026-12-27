@@ -22,10 +22,6 @@ class AdminSetup {
     constructor() {
         this.db = null;
         this.adminAuth = null;
-        this.rl = readline.createInterface({
-            input: process.stdin,
-            output: process.stdout
-        });
     }
 
     async run() {
@@ -56,7 +52,6 @@ class AdminSetup {
             console.error('\n❌ Setup failed:', error.message);
             process.exit(1);
         } finally {
-            this.rl.close();
             if (this.db) {
                 await this.db.disconnect();
             }
@@ -246,8 +241,13 @@ class AdminSetup {
     }
 
     async question(prompt) {
+        // One interface for each question: an open one would write the password out while it is typed
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
         return new Promise(resolve => {
-            this.rl.question(prompt, resolve);
+            rl.question(prompt, answer => {
+                rl.close();
+                resolve(answer);
+            });
         });
     }
 
@@ -256,36 +256,37 @@ class AdminSetup {
             process.stdout.write(prompt);
             
             const stdin = process.stdin;
+            if (!stdin.isTTY) {
+                throw new Error('No terminal to type the password in. Use: node scripts/setup-admin.js <username> <email> <password>');
+            }
             stdin.setRawMode(true);
             stdin.resume();
             stdin.setEncoding('utf8');
             
             let password = '';
             
-            const onData = (char) => {
-                switch (char) {
-                    case '\n':
-                    case '\r':
-                    case '\u0004':
+            // A pasted password comes in one piece
+            const onData = (chunk) => {
+                for (const char of chunk) {
+                    if (char === '\n' || char === '\r' || char === '\u0004') {
                         stdin.setRawMode(false);
                         stdin.pause();
                         stdin.removeListener('data', onData);
                         console.log('');
                         resolve(password);
-                        break;
-                    case '\u0003':
-                        process.exit();
-                        break;
-                    case '\u007f': // backspace
+                        return;
+                    }
+                    if (char === '\u0003') {
+                        process.exit(1);
+                    } else if (char === '\u007f') { // backspace
                         if (password.length > 0) {
                             password = password.slice(0, -1);
                             process.stdout.write('\b \b');
                         }
-                        break;
-                    default:
+                    } else {
                         password += char;
                         process.stdout.write('*');
-                        break;
+                    }
                 }
             };
             
