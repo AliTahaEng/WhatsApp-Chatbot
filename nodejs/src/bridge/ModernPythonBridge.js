@@ -88,14 +88,17 @@ class ModernPythonBridge extends EventEmitter {
                     this.handlePythonResponse(response);
                 } catch (error) {
                     // Non-JSON output (logs, etc.)
-                    logger.debug('🐍 Python output:', line);
+                    logger.debug(`🐍 Python output: ${line}`);
                 }
             }
         });
 
         // Handle Python process errors
         this.pythonProcess.stderr.on('data', (data) => {
-            logger.error('🐍 Python error:', data.toString());
+            // Python writes all of its log to stderr, the ordinary lines too
+            const text = data.toString().trim();
+            const failed = /\b(ERROR|CRITICAL)\b|Traceback/.test(text);
+            logger[failed ? 'error' : 'info'](`🐍 Python: ${text}`);
         });
 
         // Handle process exit
