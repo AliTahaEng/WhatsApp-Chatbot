@@ -2,7 +2,7 @@
 
 /**
  * Admin User Setup Script
- * Creates the initial admin user for the WhatsApp AutoGen Bot system
+ * Creates the initial admin user for the WhatsApp bot system
  * 
  * Usage:
  * node scripts/setup-admin.js <username> <email> <password>
@@ -15,9 +15,8 @@ require('dotenv').config();
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const readline = require('readline');
-const DatabaseService = require('../nodejs/src/services/database.service');
+const SQLiteAdapter = require('../nodejs/src/database/adapters/SQLiteAdapter');
 const AdminAuthService = require('../nodejs/src/services/admin_auth.service');
-const fs = require('fs');
 
 class AdminSetup {
     constructor() {
@@ -31,7 +30,7 @@ class AdminSetup {
 
     async run() {
         try {
-            console.log('🔐 WhatsApp AutoGen Bot - Admin User Setup');
+            console.log('🔐 WhatsApp bot - Admin User Setup');
             console.log('=' .repeat(50));
             console.log('');
 
@@ -59,7 +58,7 @@ class AdminSetup {
         } finally {
             this.rl.close();
             if (this.db) {
-                await this.db.close();
+                await this.db.disconnect();
             }
         }
     }
@@ -67,16 +66,9 @@ class AdminSetup {
     async initializeDatabase() {
         console.log('📦 Initializing database...');
         
-        this.db = new DatabaseService();
-        await this.db.initialize();
-
-        // Load admin schema if it exists
-        const adminSchemaPath = './nodejs/src/database/admin_schema.sql';
-        if (fs.existsSync(adminSchemaPath)) {
-            const adminSchema = fs.readFileSync(adminSchemaPath, 'utf8');
-            await this.db.executeScript(adminSchema);
-            console.log('✅ Admin database schema loaded');
-        }
+        this.db = new SQLiteAdapter();
+        await this.db.connect();
+        await this.db.initializeSchema();
 
         this.adminAuth = new AdminAuthService(this.db);
         console.log('✅ Database initialized\n');
@@ -320,7 +312,7 @@ class AdminSetup {
             throw error;
         } finally {
             if (setup.db) {
-                await setup.db.close();
+                await setup.db.disconnect();
             }
         }
     }
@@ -341,7 +333,7 @@ class AdminSetup {
             return false;
         } finally {
             if (setup.db) {
-                await setup.db.close();
+                await setup.db.disconnect();
             }
         }
     }
@@ -382,7 +374,7 @@ class AdminSetup {
             return [];
         } finally {
             if (setup.db) {
-                await setup.db.close();
+                await setup.db.disconnect();
             }
         }
     }
@@ -416,7 +408,7 @@ async function main() {
         case 'help':
         case '--help':
         case '-h':
-            console.log('WhatsApp AutoGen Bot - Admin Setup');
+            console.log('WhatsApp bot - Admin Setup');
             console.log('');
             console.log('Usage:');
             console.log('  node setup-admin.js                    # Interactive setup');
