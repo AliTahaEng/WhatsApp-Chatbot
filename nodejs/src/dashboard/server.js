@@ -10,6 +10,7 @@
  * - Agent control and status
  */
 
+const crypto = require('crypto');
 const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
@@ -21,12 +22,7 @@ class DashboardServer {
     constructor(whatsappClient, database, authService) {
         this.app = express();
         this.server = http.createServer(this.app);
-        this.io = socketIo(this.server, {
-            cors: {
-                origin: process.env.DASHBOARD_CORS_ORIGIN || "*",
-                methods: ["GET", "POST"]
-            }
-        });
+        this.io = socketIo(this.server);
 
         this.client = whatsappClient;
         this.db = database;
@@ -51,15 +47,17 @@ class DashboardServer {
         this.app.use(express.static(path.join(__dirname, 'public')));
 
         // Session middleware
-        this.app.use(session({
-            secret: process.env.ADMIN_SESSION_SECRET || 'change-this-secret-key',
+        this.sessionMiddleware = session({
+            // Without a secret of your own, a restart logs everyone out
+            secret: process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
             resave: false,
             saveUninitialized: false,
             cookie: {
                 maxAge: 24 * 60 * 60 * 1000, // 24 hours
                 secure: process.env.NODE_ENV === 'production'
             }
-        }));
+        });
+        this.app.use(this.sessionMiddleware);
 
         // Request logging
         this.app.use((req, res, next) => {
@@ -165,7 +163,10 @@ class DashboardServer {
         });
 
         // Dashboard page
-        this.app.get('/dashboard', this.requireAuth.bind(this), (req, res) => {
+        this.app.get('/dashboard', (req, res, next) => {
+            if (!req.session.sessionId) return res.redirect('/login');
+            next();
+        }, this.requireAuth.bind(this), (req, res) => {
             res.sendFile(path.join(__dirname, 'public/dashboard.html'));
         });
 
@@ -345,7 +346,7 @@ class DashboardServer {
                 logger.error('Send message error:', error);
                 const friendlyMessage = error.message && error.message.length > 2
                     ? error.message
-                    : `Failed to send message to ${req.body.contactId}. Make sure the number is correct and includes the country code (e.g. 201080929617).`;
+                    : `Failed to send message to ${req.body.contactId}. Make sure the number is correct and includes the country code (e.g. 15550100).`;
                 res.json({ success: false, error: friendlyMessage });
             }
         });
@@ -693,6 +694,14 @@ class DashboardServer {
     }
 
     setupWebSocket() {
+        // The live updates carry private messages: the same login as the API
+        this.io.engine.use(this.sessionMiddleware);
+        this.io.use(async (socket, next) => {
+            const { sessionId } = socket.request.session;
+            const session = sessionId && await this.auth.validateSession(sessionId, socket.handshake.address);
+            next(session ? undefined : new Error('Authentication required'));
+        });
+
         this.io.on('connection', (socket) => {
             this.connectedClients.add(socket);
             logger.info(`📡 Dashboard client connected (${this.connectedClients.size} total)`);
@@ -722,7 +731,7 @@ class DashboardServer {
 
     setupRealTimeUpdates() {
         // Update all connected clients with stats every 10 seconds
-        setInterval(async () => {
+        this.updateTimer = setInterval(async () => {
             if (this.connectedClients.size > 0) {
                 try {
                     const stats = await this.getSystemStats();
@@ -939,7 +948,8 @@ class DashboardServer {
 
     start(port = 3000) {
         return new Promise((resolve) => {
-            this.server.listen(port, () => {
+            // Reachable from this machine only, unless DASHBOARD_HOST says otherwise
+            this.server.listen(port, process.env.DASHBOARD_HOST || '127.0.0.1', () => {
                 logger.info(`🌐 Dashboard server running on http://localhost:${port}`);
                 resolve();
             });
@@ -947,8 +957,9 @@ class DashboardServer {
     }
 
     stop() {
+        clearInterval(this.updateTimer);
         return new Promise((resolve) => {
-            this.server.close(() => {
+            this.io.close(() => {
                 logger.info('🌐 Dashboard server stopped');
                 resolve();
             });

@@ -74,6 +74,16 @@
             background: rgba(255, 255, 255, 0.3);
         }
 
+        /* The header is dark, the cards are white */
+        .card .btn-secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .status-indicator {
+            background: white;
+        }
+
         .container {
             max-width: 1200px;
             margin: 0 auto;
@@ -480,7 +490,7 @@
                 <h3>🤖 Instruct Agent</h3>
                 <div class="form-group">
                     <label>Phone Number:</label>
-                    <input type="text" id="phone-number" placeholder="e.g. 201080929617 (country code + number, no +)"
+                    <input type="text" id="phone-number" placeholder="e.g. 15550100 (country code + number, no +)"
                         pattern="[0-9+]+" title="Enter phone number with country code">
                 </div>
                 <div class="form-group">
@@ -562,7 +572,7 @@
             <div class="card">
                 <h3>📋 Allowed Contacts</h3>
                 <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
-                    <input type="text" id="new-contact-number" placeholder="Phone number (e.g. 201080929617)"
+                    <input type="text" id="new-contact-number" placeholder="Phone number (e.g. 15550100)"
                         style="flex: 1; padding: 0.5rem; border: 1px solid #dee2e6; border-radius: 6px; font-size: 0.875rem;">
                     <input type="text" id="new-contact-name" placeholder="Name"
                         style="width: 120px; padding: 0.5rem; border: 1px solid #dee2e6; border-radius: 6px; font-size: 0.875rem;">
@@ -607,6 +617,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/format.js"></script>
     <script>
         const socket = io();
         let isConnected = false;
@@ -776,8 +787,8 @@
 
                     messagesDiv.innerHTML = response.data.map(msg => `
                         <div class="message-item ${msg.direction === 'incoming' ? 'message-incoming' : 'message-outgoing'}">
-                            <div style="font-weight: 500;">${msg.contact_name || msg.contact_id}</div>
-                            <div style="margin: 0.25rem 0;">${truncateText(msg.last_message, 100)}</div>
+                            <div style="font-weight: 500;">${escapeHtml(msg.contact_name || msg.contact_id)}</div>
+                            <div style="margin: 0.25rem 0;">${escapeHtml(truncateText(msg.last_message, 100))}</div>
                             <div style="font-size: 0.75rem; color: #6c757d;">${formatTime(msg.last_activity)}</div>
                         </div>
                     `).join('');
@@ -800,7 +811,7 @@
 
                     logsDiv.innerHTML = response.data.map(log => `
                         <div class="log-entry log-${log.level}">
-                            <div>[${formatTime(log.timestamp)}] <strong>${log.level.toUpperCase()}</strong>: ${log.message}</div>
+                            <div>[${formatTime(log.timestamp)}] <strong>${log.level.toUpperCase()}</strong>: ${escapeHtml(log.message)}</div>
                         </div>
                     `).join('');
                 }
@@ -930,10 +941,10 @@
                     listDiv.innerHTML = response.data.map(c => `
                         <div class="contact-item">
                             <div class="contact-info">
-                                <div class="contact-name">${c.name || 'Unknown'}</div>
-                                <div class="contact-id">${c.contact_id}</div>
+                                <div class="contact-name">${escapeHtml(c.name || 'Unknown')}</div>
+                                <div class="contact-id">${escapeHtml(c.contact_id)}</div>
                             </div>
-                            <button class="btn btn-danger btn-sm" onclick="removeAllowedContact('${c.contact_id}')">Remove</button>
+                            <button class="btn btn-danger btn-sm" data-id="${escapeHtml(c.contact_id)}" onclick="removeAllowedContact(this.dataset.id)">Remove</button>
                         </div>
                     `).join('');
                 }
@@ -1004,11 +1015,11 @@
                     listDiv.innerHTML = response.data.map(msg => `
                         <div class="pending-item" id="pending-${msg.id}">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <span class="pending-from">${msg.contact_name || msg.contact_id}</span>
+                                <span class="pending-from">${escapeHtml(msg.contact_name || msg.contact_id)}</span>
                                 <span class="pending-time">${formatTime(msg.created_at)}</span>
                             </div>
-                            <div class="pending-msg"><strong>Message:</strong> ${truncateText(msg.message_text, 200)}</div>
-                            <div class="pending-ai"><strong>AI Response:</strong> ${truncateText(msg.ai_response, 300)}</div>
+                            <div class="pending-msg"><strong>Message:</strong> ${escapeHtml(truncateText(msg.message_text, 200))}</div>
+                            <div class="pending-ai"><strong>AI Response:</strong> ${escapeHtml(truncateText(msg.ai_response, 300))}</div>
                             <div class="pending-actions">
                                 <button class="btn btn-primary btn-sm" onclick="approvePending(${msg.id})">Approve & Send</button>
                                 <button class="btn btn-danger btn-sm" onclick="rejectPending(${msg.id})">Reject</button>
@@ -1108,15 +1119,6 @@
                 toast.classList.remove('show');
                 setTimeout(() => document.body.removeChild(toast), 300);
             }, 3000);
-        }
-
-        function formatTime(timestamp) {
-            return new Date(timestamp).toLocaleString();
-        }
-
-        function truncateText(text, maxLength) {
-            if (!text) return '';
-            return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
         }
 
         // Auto-refresh stats every 30 seconds

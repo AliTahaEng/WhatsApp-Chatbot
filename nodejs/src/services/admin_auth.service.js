@@ -27,7 +27,7 @@ class AdminAuthService {
         try {
             const secret = speakeasy.generateSecret({
                 name: `WhatsApp Bot (${adminId})`,
-                issuer: process.env.TWO_FACTOR_ISSUER || 'WhatsApp AutoGen Bot'
+                issuer: process.env.TWO_FACTOR_ISSUER || 'WhatsApp bot'
             });
 
             // Store encrypted secret in database
@@ -339,46 +339,27 @@ class AdminAuthService {
         return identifier.toLowerCase().trim();
     }
 
+    // Key for the 2FA secrets in the database
+    secretKey() {
+        if (!process.env.ENCRYPTION_KEY) {
+            throw new Error('Set ENCRYPTION_KEY in .env to use two-factor login');
+        }
+        return crypto.scryptSync(process.env.ENCRYPTION_KEY, 'salt', 32);
+    }
+
     // Encrypt 2FA secret
     async encryptSecret(secret) {
-        const algorithm = 'aes-256-gcm';
-        const encryptionKey = process.env.ENCRYPTION_KEY || 'default-key-change-this-in-production';
-        
-        return new Promise((resolve, reject) => {
-            crypto.scrypt(encryptionKey, 'salt', 32, (err, derivedKey) => {
-                if (err) return reject(err);
-                
-                const iv = crypto.randomBytes(16);
-                const cipher = crypto.createCipher(algorithm, derivedKey);
-                
-                let encrypted = cipher.update(secret, 'utf8', 'hex');
-                encrypted += cipher.final('hex');
-                
-                resolve({
-                    encrypted,
-                    iv: iv.toString('hex')
-                });
-            });
-        });
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv('aes-256-gcm', this.secretKey(), iv);
+        const encrypted = cipher.update(secret, 'utf8', 'hex') + cipher.final('hex');
+        return { encrypted, iv: iv.toString('hex'), tag: cipher.getAuthTag().toString('hex') };
     }
 
     // Decrypt 2FA secret
-    async decryptSecret(encryptedData) {
-        const algorithm = 'aes-256-gcm';
-        const encryptionKey = process.env.ENCRYPTION_KEY || 'default-key-change-this-in-production';
-        
-        return new Promise((resolve, reject) => {
-            crypto.scrypt(encryptionKey, 'salt', 32, (err, derivedKey) => {
-                if (err) return reject(err);
-                
-                const decipher = crypto.createDecipher(algorithm, derivedKey);
-                
-                let decrypted = decipher.update(encryptedData.encrypted, 'hex', 'utf8');
-                decrypted += decipher.final('utf8');
-                
-                resolve(decrypted);
-            });
-        });
+    async decryptSecret({ encrypted, iv, tag }) {
+        const decipher = crypto.createDecipheriv('aes-256-gcm', this.secretKey(), Buffer.from(iv, 'hex'));
+        decipher.setAuthTag(Buffer.from(tag, 'hex'));
+        return decipher.update(encrypted, 'hex', 'utf8') + decipher.final('utf8');
     }
 
     // Get active sessions for admin
@@ -460,7 +441,7 @@ class AdminAuthService {
         
         setInterval(async () => {
             await this.cleanupExpiredSessions();
-        }, cleanupInterval);
+        }, cleanupInterval).unref();
 
         logger.info(`⏰ Session cleanup timer started (${cleanupInterval / 60000} min intervals)`);
     }
