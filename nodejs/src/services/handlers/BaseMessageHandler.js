@@ -331,7 +331,11 @@ class BaseMessageHandler {
             // Execute all requested tool calls
             const toolResults = [];
             for (const tc of currentResponse.tool_calls) {
-                const result = await this._executeToolCall(tc.name, tc.arguments || {}, context);
+                // The agent may only use what this contact was offered, whatever the message talked it into
+                const allowed = availableTools.some(t => t.name === tc.name);
+                const result = allowed
+                    ? await this._executeToolCall(tc.name, tc.arguments || {}, context)
+                    : `Error: the tool ${tc.name} is not available here.`;
                 toolResults.push({ name: tc.name, result });
             }
 

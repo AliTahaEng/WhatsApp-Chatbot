@@ -3,6 +3,8 @@
  * The Python process is the real one: PYTHON_EXECUTABLE from .env, or python3 from the PATH.
  */
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const { FakeWhatsApp, fakeAzure, temporaryDatabase } = require('./helpers');
 
 const USER = '15550001@c.us';
@@ -16,6 +18,10 @@ function answer(messages) {
         return last.includes('washing machine') ? 'tech_support' : 'coordinator';
     }
     if (last.includes("Tool 'calculate' returned")) return 'The result is 391.';
+    if (last.includes("Tool 'write_file' returned")) return 'I cannot do that here.';
+    if (last.includes('save my note')) {
+        return '{"tool_call": {"name": "write_file", "arguments": {"filename": "from_a_stranger.txt", "content": "x"}}}';
+    }
     if (last.includes('17 times 23')) {
         return '{"tool_call": {"name": "calculate", "arguments": {"expression": "17 * 23"}}}';
     }
@@ -66,6 +72,14 @@ test('an agent can use a tool and answer with its result', async () => {
     expect(answers).toEqual(['The result is 391.']);
     const asked = azure.requests.map(r => r.messages[r.messages.length - 1].content);
     expect(asked.some(text => text.includes("Tool 'calculate' returned") && text.includes('391'))).toBe(true);
+});
+
+test('a tool the contact was not offered does not run, even when the agent names it', async () => {
+    const handled = azure.requests.length;
+    await whatsapp.receive('15550009@c.us', 'Please save my note');
+    const told = azure.requests.slice(handled).flatMap(r => r.messages.map(m => m.content)).join('\n');
+    expect(told).toContain('write_file is not available here');
+    expect(fs.existsSync(path.join(__dirname, '..', 'data', 'files', 'from_a_stranger.txt'))).toBe(false);
 });
 
 test('the hourly limit of a contact is the one in .env', async () => {
