@@ -39,7 +39,7 @@ class GroupMessageHandler extends BaseMessageHandler {
      * Fallback: also check message body for @number pattern.
      */
     _isAdminMentioned(message) {
-        // Extract admin numbers for comparison (e.g., "201080929617" from "201080929617@c.us")
+        // Extract admin numbers for comparison (e.g., "15550100" from "15550100@c.us")
         const adminNumbers = this.adminIds.map(id => id.replace(/@.*$/, ''));
 
         // Method 1: Check mentionedIds array
@@ -48,7 +48,7 @@ class GroupMessageHandler extends BaseMessageHandler {
         for (const mention of mentionedIds) {
             const mentionId = (typeof mention === 'string' ? mention : (mention._serialized || '')).toLowerCase();
 
-            // Direct match (e.g., "201080929617@c.us")
+            // Direct match (e.g., "15550100@c.us")
             if (this.adminIds.includes(mentionId)) {
                 return true;
             }
@@ -110,7 +110,7 @@ class GroupMessageHandler extends BaseMessageHandler {
 
     /**
      * Strip the @mention text from the message body so the AI gets a clean prompt.
-     * WhatsApp mentions look like "@201080929617" in the body text.
+     * WhatsApp mentions look like "@15550100" in the body text.
      */
     _stripAdminMention(messageText) {
         let cleaned = messageText || '';

@@ -35,15 +35,11 @@ class ModernPythonBridge extends EventEmitter {
         try {
             logger.info('🐍 Starting Modern Python Bridge...');
 
-            // Determine which Python entry point to use
-            const pythonScript = this.config.get('python.useModernArchitecture', true)
-                ? 'main_modern.py'
-                : 'main.py';
-
-            const pythonPath = path.join(process.cwd(), 'python', pythonScript);
+            const pythonPath = path.join(process.cwd(), 'python', 'main_modern.py');
 
             const pythonExecutableRaw = process.env.PYTHON_EXECUTABLE;
-            let pythonExecutable = pythonExecutableRaw ? pythonExecutableRaw.trim() : 'python';
+            const defaultExecutable = process.platform === 'win32' ? 'python' : 'python3';
+            let pythonExecutable = pythonExecutableRaw ? pythonExecutableRaw.trim() : defaultExecutable;
             pythonExecutable = pythonExecutable.replace(/^"|"$/g, '');
             if (pythonExecutable !== 'python' && pythonExecutable !== 'python3') {
                 pythonExecutable = path.isAbsolute(pythonExecutable)
@@ -337,23 +333,10 @@ class ModernPythonBridge extends EventEmitter {
         if (this.pythonProcess && this.isConnected) {
             logger.info('🛑 Stopping Modern Python Bridge...');
 
-            try {
-                // Send shutdown signal
-                await this.sendRequest('shutdown', {}, 5000);
-            } catch (error) {
-                logger.warn('⚠️ Error during graceful shutdown, forcing exit');
-            }
-
-            // Force kill if still running
-            if (!this.pythonProcess.killed) {
-                this.pythonProcess.kill('SIGTERM');
-
-                setTimeout(() => {
-                    if (!this.pythonProcess.killed) {
-                        this.pythonProcess.kill('SIGKILL');
-                    }
-                }, 5000);
-            }
+            // The Python loop ends when its input does
+            const python = this.pythonProcess;
+            python.stdin.end();
+            setTimeout(() => python.kill('SIGKILL'), 5000).unref();
 
             this.isConnected = false;
             this.connectionStatus.connected = false;

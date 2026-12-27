@@ -482,7 +482,7 @@ class BaseMessageHandler {
 
                         if (result && result.id) {
                             this._botSentMessageIds.add(result.id);
-                            setTimeout(() => this._botSentMessageIds.delete(result.id), 60000);
+                            setTimeout(() => this._botSentMessageIds.delete(result.id), 60000).unref();
                         }
 
                         console.log('[SEND] 🔊 Voice message sent');
@@ -498,7 +498,7 @@ class BaseMessageHandler {
             const result = await this.messageProvider.sendMessage(contactId, responseText);
             if (result && result.id) {
                 this._botSentMessageIds.add(result.id);
-                setTimeout(() => this._botSentMessageIds.delete(result.id), 60000);
+                setTimeout(() => this._botSentMessageIds.delete(result.id), 60000).unref();
             }
             console.log('[SEND] ✅ Plain message sent');
         } catch (error) {
@@ -528,7 +528,7 @@ class BaseMessageHandler {
                         const result = await this.messageProvider.sendAudioMessage(contactId, audioBuffer, { asVoiceNote: true });
                         if (result && result.id) {
                             this._botSentMessageIds.add(result.id);
-                            setTimeout(() => this._botSentMessageIds.delete(result.id), 60000);
+                            setTimeout(() => this._botSentMessageIds.delete(result.id), 60000).unref();
                         }
                         console.log('[SEND] 🔊 Voice quote-reply sent');
                         return;
@@ -543,7 +543,7 @@ class BaseMessageHandler {
             if (result && result.id) {
                 const msgId = result.id.id || result.id;
                 this._botSentMessageIds.add(msgId);
-                setTimeout(() => this._botSentMessageIds.delete(msgId), 60000);
+                setTimeout(() => this._botSentMessageIds.delete(msgId), 60000).unref();
             }
             console.log('[SEND] ✅ Quote-reply sent');
         } catch (error) {
