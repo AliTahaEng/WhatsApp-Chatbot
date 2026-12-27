@@ -43,19 +43,11 @@ class ConfigurationManager {
             
             // LLM configuration
             llm: {
-                provider: 'azure-openai',
                 azureOpenAI: {
                     endpoint: null,
                     apiKey: null,
                     deployment: 'gpt-4',
                     apiVersion: '2024-02-01',
-                    maxTokens: 4096,
-                    temperature: 0.7,
-                    topP: 0.95
-                },
-                claude: {
-                    apiKey: null,
-                    model: 'claude-3-sonnet-20240229',
                     maxTokens: 4096,
                     temperature: 0.7,
                     topP: 0.95
@@ -206,15 +198,15 @@ class ConfigurationManager {
             'PG_PASSWORD': 'database.postgresql.password',
             
             // LLM
-            'LLM_PROVIDER': 'llm.provider',
             'AZURE_OPENAI_ENDPOINT': 'llm.azureOpenAI.endpoint',
             'AZURE_OPENAI_API_KEY': 'llm.azureOpenAI.apiKey',
             'AZURE_OPENAI_DEPLOYMENT': 'llm.azureOpenAI.deployment',
             'AZURE_OPENAI_API_VERSION': 'llm.azureOpenAI.apiVersion',
             'AZURE_OPENAI_MAX_TOKENS': 'llm.azureOpenAI.maxTokens',
             'AZURE_OPENAI_TEMPERATURE': 'llm.azureOpenAI.temperature',
-            'ANTHROPIC_API_KEY': 'llm.claude.apiKey',
-            'CLAUDE_MODEL': 'llm.claude.model',
+            
+            // Limits
+            'MAX_MESSAGES_PER_HOUR': 'rateLimiting.maxMessagesPerHour',
             
             // Messaging
             'MESSAGING_PROVIDER': 'messaging.provider',

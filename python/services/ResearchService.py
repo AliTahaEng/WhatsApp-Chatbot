@@ -1,12 +1,6 @@
 """
 ResearchService
 Performs iterative web research using DuckDuckGo search + BeautifulSoup content extraction.
-
-Follows DEVELOPMENT_PRINCIPLES.md:
-- Dependency Injection (receives container)
-- Interface Abstraction (implements IResearchService)
-- Graceful Degradation (handles failures per-source)
-- Single Responsibility (only handles research)
 """
 
 import asyncio
@@ -277,9 +271,7 @@ class ResearchService(IResearchService):
                 "If it's a person's name, place, or well-known term, provide the correct English spelling. "
                 "Return ONLY the English search term, nothing else.\n\n"
                 "Examples:\n"
-                '- "جيفري ابستين" → "Jeffrey Epstein"\n'
-                '- "ابستين" → "Epstein"\n'
-                '- "دونالد ترامب" → "Donald Trump"\n'
+                '- "ابن خلدون" → "Ibn Khaldun"\n'
                 '- "الذكاء الاصطناعي" → "artificial intelligence"\n\n'
                 f"Arabic query: {arabic_query}\n\n"
                 "English search term:"

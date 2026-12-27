@@ -1,16 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * WhatsApp AutoGen Bot - Modern Architecture Entry Point
- * 
- * This replaces the old index.js with a clean, extensible architecture
- * implementing all 6 architectural principles:
- * 1. Separation of Concerns
- * 2. Single Responsibility Principle  
- * 3. Build for Change
- * 4. Loose Coupling & High Cohesion
- * 5. Clean & Readable Code
- * 6. API Versioning
+ * Entry point: starts the WhatsApp side, the Python agents and the dashboard.
  */
 
 require('dotenv').config();
@@ -30,7 +21,7 @@ async function main() {
 
         // Log successful startup
         const status = app.getStatus();
-        logger.info(`🎉 WhatsApp AutoGen Bot ready!`);
+        logger.info(`🎉 WhatsApp bot ready!`);
         logger.info(`📊 Services: ${status.services.length}`);
         logger.info(`🔌 Plugins: ${status.plugins?.totalPlugins || 0}`);
         logger.info(`⏱️ Startup time: ${status.uptime}ms`);

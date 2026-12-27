@@ -26,7 +26,6 @@ class ConfigurationManager:
         self.default_config = {
             # LLM Configuration
             'llm': {
-                'provider': 'azure-openai',
                 'azureOpenAI': {
                     'endpoint': os.getenv('AZURE_OPENAI_ENDPOINT'),
                     'apiKey': os.getenv('AZURE_OPENAI_API_KEY'),
@@ -35,12 +34,6 @@ class ConfigurationManager:
                     'maxTokens': int(os.getenv('AZURE_OPENAI_MAX_TOKENS', '4096')),
                     'temperature': float(os.getenv('AZURE_OPENAI_TEMPERATURE', '0.7')),
                     'topP': float(os.getenv('AZURE_OPENAI_TOP_P', '0.95'))
-                },
-                'claude': {
-                    'apiKey': os.getenv('ANTHROPIC_API_KEY'),
-                    'model': os.getenv('CLAUDE_MODEL', 'claude-3-sonnet-20240229'),
-                    'maxTokens': int(os.getenv('CLAUDE_MAX_TOKENS', '4096')),
-                    'temperature': float(os.getenv('CLAUDE_TEMPERATURE', '0.7'))
                 }
             },
             
@@ -127,11 +120,9 @@ class ConfigurationManager:
         """Load configuration from environment variables"""
         # Environment variables override file configuration
         env_mappings = {
-            'LLM_PROVIDER': 'llm.provider',
             'AZURE_OPENAI_ENDPOINT': 'llm.azureOpenAI.endpoint',
             'AZURE_OPENAI_API_KEY': 'llm.azureOpenAI.apiKey',
             'AZURE_OPENAI_DEPLOYMENT': 'llm.azureOpenAI.deployment',
-            'ANTHROPIC_API_KEY': 'llm.claude.apiKey',
             'MAX_ROUNDS': 'agents.maxRounds',
             'PLUGINS_ENABLED': 'plugins.enabled',
             'LOG_LEVEL': 'logging.level'
@@ -222,7 +213,6 @@ class ConfigurationManager:
         """Get configuration summary for debugging"""
         return {
             'environment': self.environment,
-            'llm_provider': self.get('llm.provider'),
             'plugins_enabled': self.get('plugins.enabled'),
             'log_level': self.get('logging.level'),
             'config_sections': list(self.config.keys())

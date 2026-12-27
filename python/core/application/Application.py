@@ -66,18 +66,7 @@ class PythonApplication:
         """Register services in DI container"""
         
         # LLM Provider — create once and register as instance (singleton)
-        config = self.container.resolve('ConfigurationManager')
-        llm_config = config.get_section('llm')
-        provider_type = llm_config.get('provider', 'azure-openai')
-        
-        if provider_type == 'azure-openai':
-            llm_provider = AzureOpenAIAdapter(self.container)
-        elif provider_type == 'claude':
-            from adapters.ClaudeAdapter import ClaudeAdapter
-            llm_provider = ClaudeAdapter(self.container)
-        else:
-            raise ValueError(f"Unknown LLM provider: {provider_type}")
-        
+        llm_provider = AzureOpenAIAdapter(self.container)
         self.container.instance('ILLMProvider', llm_provider)
         
         # Agent Orchestrator

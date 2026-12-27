@@ -13,9 +13,8 @@ const APIVersionManager = require('../../api/versioning/APIVersionManager');
 const SQLiteAdapter = require('../../database/adapters/SQLiteAdapter');
 const PostgreSQLAdapter = require('../../database/adapters/PostgreSQLAdapter');
 
-// LLM Adapters
+// LLM Adapter
 const AzureOpenAIAdapter = require('../../llm/adapters/AzureOpenAIAdapter');
-const ClaudeAdapter = require('../../llm/adapters/ClaudeAdapter');
 
 // Message Provider Adapters
 const WhatsAppAdapter = require('../../messaging/adapters/WhatsAppAdapter');
@@ -58,7 +57,7 @@ class Application {
 
     async initialize() {
         try {
-            logger.info('🚀 Initializing modern WhatsApp AutoGen Bot...');
+            logger.info('🚀 Initializing WhatsApp bot...');
             this.startTime = Date.now();
 
             // Phase 1: Configuration Management
@@ -93,22 +92,8 @@ class Application {
         }
 
         try {
-            logger.info('🎬 Starting WhatsApp AutoGen Bot...');
+            logger.info('🎬 Starting WhatsApp bot...');
 
-            // Initialize database connection
-            // const database = this.container.resolve('IDatabase');
-            // await database.connect();
-            // await database.initializeSchema();
-
-            // // Initialize LLM provider
-            // const llmProvider = this.container.resolve('ILLMProvider');
-            // await llmProvider.initialize();
-            // await llmProvider.testConnection();
-
-            // // Initialize message provider
-            // const messageProvider = this.container.resolve('IMessageProvider');
-            // await messageProvider.initialize();
-            // await messageProvider.connect();
             await this.initializeProviders();
             // Start core services
             await this.startServices();
@@ -119,7 +104,7 @@ class Application {
             this.isRunning = true;
 
             const totalTime = Date.now() - this.startTime;
-            logger.info(`🚀 WhatsApp AutoGen Bot started successfully in ${totalTime}ms`);
+            logger.info(`🚀 WhatsApp bot started successfully in ${totalTime}ms`);
 
             // Emit ready event
             this.container.resolve('EventEmitter').emit('application:ready');
@@ -134,7 +119,7 @@ class Application {
         if (!this.isRunning) return;
 
         try {
-            logger.info('🛑 Stopping WhatsApp AutoGen Bot...');
+            logger.info('🛑 Stopping WhatsApp bot...');
 
             this.isRunning = false;
 
@@ -205,15 +190,7 @@ class Application {
         // LLM Provider Factory
         this.container.singleton('ILLMProvider', (container) => {
             const config = container.resolve('ConfigurationManager');
-            const llmConfig = config.getSection('llm');
-
-            switch (llmConfig.provider) {
-                case 'claude':
-                    return new ClaudeAdapter(llmConfig.claude);
-                case 'azure-openai':
-                default:
-                    return new AzureOpenAIAdapter(llmConfig.azureOpenAI);
-            }
+            return new AzureOpenAIAdapter(config.getSection('llm').azureOpenAI);
         });
 
         // Message Provider Factory

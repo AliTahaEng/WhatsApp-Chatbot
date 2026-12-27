@@ -67,11 +67,6 @@ class ILLMProvider(ABC):
         pass
     
     @abstractmethod
-    def get_autogen_config(self) -> Dict[str, Any]:
-        """Get configuration for AutoGen compatibility"""
-        pass
-    
-    @abstractmethod
     async def estimate_tokens(self, text: str) -> int:
         """Estimate token count for text"""
         pass

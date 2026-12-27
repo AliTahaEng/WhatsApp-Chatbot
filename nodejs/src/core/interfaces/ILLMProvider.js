@@ -97,10 +97,6 @@ class ILLMProvider {
         return false; // Override in implementations that support speech
     }
 
-    // AutoGen Configuration
-    getAutoGenConfig() {
-        throw new Error('getAutoGenConfig() must be implemented');
-    }
 
     // Error Handling and Retry Logic
     async handleAPIError(error, retryCount = 0) {

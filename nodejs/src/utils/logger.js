@@ -1,6 +1,6 @@
 /**
  * Structured Logger
- * Advanced logging system for WhatsApp AutoGen Bot
+ * Advanced logging system for WhatsApp bot
  * 
  * Features:
  * - Multiple log levels

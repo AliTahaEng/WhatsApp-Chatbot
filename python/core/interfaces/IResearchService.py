@@ -1,6 +1,5 @@
 """
 IResearchService Interface
-Following Dependency Injection and Interface Abstraction principles from DEVELOPMENT_PRINCIPLES.md
 
 Defines the contract for research services that perform iterative web research.
 """

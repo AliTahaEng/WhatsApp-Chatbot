@@ -53,7 +53,7 @@ class AzureOpenAIAdapter extends ILLMProvider {
 
             this.client = new OpenAI({
                 apiKey: this.config.apiKey,
-                baseURL: `${this.config.endpoint}/openai/deployments/${this.config.deployment}`,
+                baseURL: `${this.config.endpoint.replace(/\/+$/, '')}/openai/deployments/${this.config.deployment}`,
                 defaultQuery: { 'api-version': this.config.apiVersion },
                 defaultHeaders: {
                     'api-key': this.config.apiKey,
@@ -432,20 +432,6 @@ Summary:`;
         return true; // Azure OpenAI supports both speech-to-text and text-to-speech
     }
 
-    getAutoGenConfig() {
-        return {
-            config_list: [{
-                model: this.config.deployment,
-                api_type: 'azure',
-                api_base: this.config.endpoint,
-                api_key: this.config.apiKey,
-                api_version: this.config.apiVersion
-            }],
-            temperature: this.config.temperature,
-            max_tokens: this.config.maxTokens,
-            top_p: this.config.topP
-        };
-    }
 
     async handleAPIError(error, retryCount = 0) {
         const maxRetries = 3;
@@ -493,7 +479,7 @@ Summary:`;
         // Update client with new deployment
         this.client = new OpenAI({
             apiKey: this.config.apiKey,
-            baseURL: `${this.config.endpoint}/openai/deployments/${modelName}`,
+            baseURL: `${this.config.endpoint.replace(/\/+$/, '')}/openai/deployments/${modelName}`,
             defaultQuery: { 'api-version': this.config.apiVersion },
             defaultHeaders: {
                 'api-key': this.config.apiKey,

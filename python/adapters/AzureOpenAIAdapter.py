@@ -206,21 +206,6 @@ class AzureOpenAIAdapter(ILLMProvider):
             self.logger.error(f"❌ Azure OpenAI tool generation failed: {e}")
             raise
 
-    def get_autogen_config(self) -> Dict[str, Any]:
-        """Get AutoGen compatible configuration"""
-        return {
-            "config_list": [{
-                "model": self.azure_config.get('deployment'),
-                "api_type": "azure",
-                "api_base": self.azure_config.get('endpoint'),
-                "api_key": self.azure_config.get('apiKey'),
-                "api_version": self.azure_config.get('apiVersion')
-            }],
-            "temperature": self.azure_config.get('temperature', 0.7),
-            "max_tokens": self.azure_config.get('maxTokens', 4096),
-            "top_p": self.azure_config.get('topP', 0.95)
-        }
-
     async def estimate_tokens(self, text: str) -> int:
         """Estimate token count (rough approximation)"""
         # Rough estimation: 1 token ≈ 0.75 words
