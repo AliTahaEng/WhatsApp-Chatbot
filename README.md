@@ -1,509 +1,91 @@
-# WhatsApp AutoGen Multi-Agent Bot
+# WhatsApp Chatbot
 
-> **Status:** personal prototype (March 2026). It automates a personal WhatsApp account through the unofficial `whatsapp-web.js` library, which is suitable for experiments only; a production deployment would use the official **WhatsApp Business Cloud API**. Nothing in this repository is a hosted service.
->
-> **Privacy and data:** the repository ships **no databases, logs or session files**. `data/` is created at runtime and is git-ignored. If you run the bot, you are the data controller for the conversations it stores — see *Privacy and data handling* below.
+A chatbot that answers on your own WhatsApp number. A Node.js process holds the WhatsApp Web session, a Python process runs five specialist agents on Azure OpenAI, and a small web dashboard lets you read, approve or reject the answers.
 
+![The dashboard: a message waits for approval with the answer the bot suggests](docs/dashboard.png)
 
-A sophisticated WhatsApp chatbot powered by Microsoft's AutoGen multi-agent framework and Azure OpenAI GPT-4. This bot uses specialized AI agents to provide intelligent, context-aware responses through your personal WhatsApp number.
+*The real dashboard with invented messages. WhatsApp and the language model behind this picture are local stand-ins.*
 
-## 🚀 Quick Start
+> **Status:** personal prototype, built in March 2026. It drives a personal WhatsApp account through the unofficial [`whatsapp-web.js`](https://github.com/pedroslopez/whatsapp-web.js) library, which can break at any time and may get a number banned: use a test number. A product for customers would use the official WhatsApp Business Cloud API.
 
-### Prerequisites
+## What works
 
-- **Node.js** 18+ 
-- **Python** 3.9+
-- **Azure OpenAI Account** with GPT-4 deployment
-- **WhatsApp Account**
+- **Five agents**: customer support, tech support, research, scheduler and a coordinator for the rest. Clear cases are routed by keywords, the others by a short question to the model.
+- **Tools**: web research (DuckDuckGo, reads the pages and returns the sources), weather, a calculator and unit conversion. File tools are for the administrator only.
+- **English and Arabic**: the agents answer in the language of the message; Arabic answers are in the Egyptian dialect.
+- **Groups**: the bot answers only when you are mentioned or when somebody replies to it.
+- **Your approval**: in manual mode an answer waits in the dashboard until you approve it.
+- **Limits**: a number of messages per contact and hour, and an optional list of allowed contacts.
+- **Commands** from your own number: `/pause`, `/resume`, `/mode auto|manual`, `/allowedonly on|off`, `/allow <number>`, `/disallow <number>`, `/help`.
+- **Documents**: text is read from PDF, DOCX and plain text files.
+- **Dashboard** with a login, optional two-factor codes and a lock after five wrong passwords. It listens on `127.0.0.1` only.
 
-### Installation
+## What is not there
 
-1. **Clone and Setup**
+- **The scheduler only talks.** It collects the details of an appointment; there is no calendar behind it and no reminder is sent.
+- **Voice notes and pictures** are written against Azure Whisper, Azure vision, Groq and local Whisper, and spoken answers against Google Gemini. They need their own keys and have no test here.
+- **PostgreSQL**: there is an adapter, but the dashboard's queries are written for SQLite. Use SQLite.
+- **No deployment**: no Docker image and no hosted version.
+
+## Run it
+
+You need Node.js 20 or newer, Python 3.10 or newer, and an Azure OpenAI deployment of a chat model.
+
 ```bash
-git clone <repository-url>
-cd whats-app-chatbot
+git clone https://github.com/AliTahaEng/WhatsApp-Chatbot.git
+cd WhatsApp-Chatbot
+
 npm install
-pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+npm run setup          # creates .env, the data folder and the database
 ```
 
-2. **Configure Environment**
+Fill in the three `AZURE_OPENAI_*` values in `.env`; without them the bot stops at once with `Missing required Azure OpenAI configuration`. Then:
+
 ```bash
-cp .env.example .env
-# Edit .env with your Azure OpenAI credentials
-```
-
-**Required Azure OpenAI Configuration:**
-```env
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
-AZURE_OPENAI_DEPLOYMENT=gpt-4.1
-AZURE_OPENAI_API_KEY=your-api-key-here
-AZURE_OPENAI_API_VERSION=2024-12-01-preview
-AZURE_OPENAI_RESOURCE_NAME=your-resource-name
-```
-
-3. **Initialize Database**
-```bash
-npm run setup
-```
-
-4. **Start the Bot**
-```bash
+npm run setup:admin    # the login of the dashboard
 npm start
 ```
 
-5. **Scan QR Code**
-   - QR code will appear in terminal
-   - Scan with WhatsApp on your phone
-   - Bot will be ready for messages!
+A QR code appears in the terminal. Scan it in WhatsApp under *Linked devices*. The dashboard is at http://localhost:3000.
 
-## 🏗️ Architecture Overview
+On Windows set `PYTHON_EXECUTABLE=.venv\Scripts\python.exe` in `.env`.
 
-The bot uses a layered architecture with Node.js handling WhatsApp communication and Python managing AI agents:
+### Tests
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                 WhatsApp Client                         │
-│                (Your Phone)                             │
-└─────────────────────┬───────────────────────────────────┘
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│              Node.js Layer                              │
-│  ┌─────────────────┬──────────────┬─────────────────┐  │
-│  │  WhatsApp Web   │   Business   │     Admin       │  │
-│  │   Protocol      │    Logic     │   Commands      │  │
-│  │   Handler       │   Engine     │   System        │  │
-│  └─────────────────┴──────────────┴─────────────────┘  │
-└─────────────────────┬───────────────────────────────────┘
-                      │ STDIO Bridge
-┌─────────────────────▼───────────────────────────────────┐
-│               Python AI Layer                          │
-│  ┌──────────────────────────────────────────────────┐ │
-│  │            AutoGen Orchestrator                   │ │
-│  │  ┌─────────┬──────────┬─────────┬──────────────┐ │ │
-│  │  │Customer │   Tech   │Research │  Scheduler   │ │ │
-│  │  │Support  │ Support  │ Agent   │   Agent      │ │ │
-│  │  │ Agent   │  Agent   │         │              │ │ │
-│  │  └─────────┴──────────┴─────────┴──────────────┘ │ │
-│  └──────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────┘
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│               SQLite Database                           │
-│    Users • Conversations • Logs • Analytics            │
-└─────────────────────────────────────────────────────────┘
-```
-
-## 🤖 Specialized Agents
-
-### 1. Customer Support Agent
-- **Handles**: Complaints, refunds, billing issues, order problems
-- **Features**: Empathetic responses, escalation detection, solution-focused
-- **Triggers**: Words like "problem", "refund", "complaint", "frustrated"
-
-### 2. Technical Support Agent  
-- **Handles**: Technical problems, troubleshooting, setup assistance
-- **Features**: Step-by-step guidance, error diagnosis, compatibility checks
-- **Triggers**: "not working", "error", "install", "broken", "setup"
-
-### 3. Research Agent
-- **Handles**: Information requests, explanations, educational content
-- **Features**: Structured responses, source guidance, fact-checking
-- **Triggers**: "what is", "how does", "explain", "tell me about"
-
-### 4. Scheduler Agent
-- **Handles**: Appointments, reminders, calendar management
-- **Features**: Time coordination, conflict detection, reminder setup
-- **Triggers**: "schedule", "appointment", "remind me", "meeting"
-
-## 🔧 Admin Control System
-
-Control your bot directly through WhatsApp using admin commands:
-
-### Basic Commands
-```
-/admin help                    # Show all commands
-/admin stats                   # View bot statistics
-/admin pause                   # Disable auto-responses
-/admin resume                  # Enable auto-responses
-```
-
-### User Management
-```
-/admin blacklist <number>      # Block contact
-/admin whitelist <number>      # Allow contact
-/admin send <number> <msg>     # Send manual message
-```
-
-### Agent Management
-```
-/admin agent list              # List all agents
-/admin agent enable <name>     # Enable specific agent
-/admin agent disable <name>    # Disable specific agent
-```
-
-### Manual Override System
-```
-/admin override list           # Show active overrides
-/admin override add <phone>    # Take manual control
-/admin override remove <phone> # Return to auto mode
-/admin override global on/off  # System-wide manual mode
-```
-
-## 📊 Features & Capabilities
-
-### 🎯 **Intelligent Routing**
-- Automatic intent classification
-- Context-aware agent selection
-- Multi-agent collaboration
-- Fallback handling
-
-### 🛡️ **Safety & Limitations**
-- Rate limiting (per contact/global)
-- Blacklist/whitelist management
-- Business hours enforcement
-- Content filtering
-- Spam detection
-
-### 💰 **Cost Management**
-- Token usage tracking
-- Cost estimation
-- Daily/monthly budgets
-- Optimization strategies
-
-### 📈 **Analytics & Monitoring**
-- Real-time metrics
-- Performance tracking
-- Error monitoring
-- Usage analytics
-
-### 🔒 **Security**
-- Admin authentication
-- Action logging
-- Input sanitization
-- Session management
-
-## 📁 Project Structure
-
-```
-whats-app-chatbot/
-├── nodejs/                          # Node.js layer
-│   ├── index.js                    # Main application entry
-│   ├── src/
-│   │   ├── whatsapp/               # WhatsApp integration
-│   │   │   └── message_handler.js
-│   │   ├── services/               # Core services
-│   │   │   ├── database.service.js
-│   │   │   ├── limitation.service.js
-│   │   │   ├── admin_commands.service.js
-│   │   │   ├── manual_override.service.js
-│   │   │   ├── metrics.service.js
-│   │   │   └── notification.service.js
-│   │   ├── bridge/                 # Python communication
-│   │   │   └── python_bridge.js
-│   │   ├── database/               # Database schema
-│   │   │   └── schema.sql
-│   │   └── utils/                  # Utilities
-│   │       └── logger.js
-│   └── package.json
-│
-├── python/                         # Python AI layer
-│   ├── main.py                    # Python entry point
-│   ├── services/                  # Core services
-│   │   ├── agent_orchestrator.py
-│   │   ├── claude_config.py
-│   │   └── intent_classifier.py
-│   ├── agents/                    # Specialized agents
-│   │   ├── base_agent.py
-│   │   ├── customer_support_agent.py
-│   │   ├── tech_support_agent.py
-│   │   ├── research_agent.py
-│   │   └── scheduler_agent.py
-│   ├── utils/                     # Utilities
-│   │   ├── logger.py
-│   │   ├── response_formatter.py
-│   │   └── error_handler.py
-│   └── requirements.txt
-│
-├── data/                          # Data directory
-│   ├── database.db               # SQLite database
-│   ├── logs/                     # Log files
-│   ├── session/                  # WhatsApp session
-│   └── backups/                  # Database backups
-│
-├── scripts/                       # Utility scripts
-│   ├── setup.js                 # Database initialization
-│   ├── health-check.js          # System health check
-│   └── backup.js                # Database backup
-│
-├── .env.example                  # Environment template
-├── .gitignore
-└── README.md
-```
-
-## ⚙️ Configuration
-
-### Environment Variables
-
-The bot is configured via environment variables in the `.env` file:
-
-**API Configuration**
-```env
-ANTHROPIC_API_KEY=sk-ant-xxxxx
-```
-
-**Rate Limiting**
-```env
-MAX_MESSAGES_PER_MINUTE=5
-MAX_MESSAGES_PER_HOUR=50
-MAX_MESSAGES_PER_DAY=200
-```
-
-**Admin Settings**
-```env
-ADMIN_WHATSAPP_ID=1234567890@c.us
-ADMIN_COMMANDS_ENABLED=true
-```
-
-**Business Hours**
-```env
-BUSINESS_HOURS_ENABLED=false
-BUSINESS_TIMEZONE=America/New_York
-BUSINESS_START_TIME=09:00
-BUSINESS_END_TIME=17:00
-```
-
-### Agent Configuration
-
-Enable/disable specific agents:
-```env
-CUSTOMER_SUPPORT_ENABLED=true
-TECH_SUPPORT_ENABLED=true
-RESEARCH_AGENT_ENABLED=true
-SCHEDULER_AGENT_ENABLED=true
-```
-
-## 🚀 Deployment
-
-### Local Development
 ```bash
-npm run dev    # Development mode with auto-restart
+npm test
 ```
 
-### Production Deployment
+No key and no phone needed. The tests start the bot as `npm start` does, with WhatsApp replaced by a stand-in and Azure OpenAI by a small local server. The Python agents are the real ones: a message goes in, the right agent answers, a tool is used, the limits hold. The other tests cover the dashboard's login, two-factor codes, PDF reading, the calculator and the file tool.
 
-#### Option 1: VPS/Dedicated Server
-```bash
-# Install PM2 for process management
-npm install -g pm2
+## How a message travels
 
-# Start with PM2
-pm2 start nodejs/index.js --name whatsapp-bot
-pm2 startup    # Auto-start on boot
-pm2 save       # Save current processes
+```
+WhatsApp ── whatsapp-web.js ── Node.js ── JSON over stdin/stdout ── Python
+                                 │                                    ├ pick an agent
+                                 ├ limits, allowed contacts           ├ ask Azure OpenAI
+                                 ├ runs the tools an agent asks for   └ web research
+                                 ├ SQLite: users, messages, settings
+                                 └ dashboard (Express, Socket.IO)
 ```
 
-#### Option 2: Docker
-```dockerfile
-# Dockerfile included in repository
-docker build -t whatsapp-bot .
-docker run -d --name whatsapp-bot \
-  -v ./data:/app/data \
-  -v ./.env:/app/.env \
-  whatsapp-bot
-```
+If the Python process is not running, Node.js asks the model itself with one general prompt.
 
-#### Option 3: Railway.app
-```bash
-# Deploy to Railway
-railway login
-railway init
-railway up
-```
+| Path | What is in it |
+|---|---|
+| `app.js`, `nodejs/src/core` | start-up, configuration, wiring |
+| `nodejs/src/services/handlers` | rules for the administrator, contacts and groups |
+| `nodejs/src/plugins/core` | the tools |
+| `nodejs/src/dashboard` | the web dashboard |
+| `python/services/ModernAgentOrchestrator.py`, `python/agents` | routing and the five agents |
 
+## Privacy
 
-## 🔒 Privacy and data handling
+Messages, contacts and the WhatsApp session are stored under `data/` on the machine that runs the bot, and never in this repository. Delete the folder to erase them. The text of each message goes to your Azure OpenAI deployment, research queries go to DuckDuckGo and places to wttr.in. If you run the bot with real contacts, their data is your responsibility.
 
-- Conversations, contacts, admin sessions and logs are written under `data/` (SQLite + log files) **on the machine running the bot only**; the folder is git-ignored and must never be committed.
-- WhatsApp session credentials live in `.wwebjs_auth/` (git-ignored). Treat them like passwords.
-- To purge stored data: stop the bot and delete `data/database.db` and `data/logs/`.
-- Messages are sent to the configured LLM provider (Azure OpenAI by default); review your provider's data-retention terms before using the bot with real contacts.
-- Automating a personal WhatsApp account may violate WhatsApp's Terms of Service and can get the number banned; use a test number.
+## License
 
-## 📋 Monitoring & Maintenance
-
-### Health Checks
-```bash
-npm run health    # Check system status
-```
-
-### Logs
-```bash
-tail -f data/logs/app.log      # Node.js logs
-tail -f data/logs/python.log   # Python logs
-tail -f data/logs/error.log    # Error logs
-```
-
-### Database Maintenance
-```bash
-# Backup database
-npm run backup
-
-# Clean old data
-npm run cleanup
-
-# View statistics
-npm run stats
-```
-
-### Performance Monitoring
-
-The bot provides real-time metrics accessible via:
-- Admin commands (`/admin stats`)
-- Health check endpoint
-- Log analysis
-- Database queries
-
-## 💡 Usage Examples
-
-### Basic Conversation
-```
-User: Hello!
-Bot: 👋 Hello! I'm your AI assistant. How can I help you today?
-
-User: What is machine learning?
-Bot: Machine learning is a subset of artificial intelligence (AI) that enables 
-     computers to learn and improve from data without being explicitly programmed...
-```
-
-### Customer Support
-```
-User: I have a problem with my order
-Bot: I understand your concern and I'm here to help you resolve this issue. 
-     To better assist you, could you please provide me with:
-     • Your order number
-     • What specific problem you're experiencing
-     • When you placed the order
-```
-
-### Technical Support
-```
-User: The app keeps crashing
-Bot: I'll help you resolve this crash issue step by step:
-     
-     1. First, let's restart the app completely
-     2. Check if you have the latest version installed
-     3. Restart your device
-     4. Clear the app's cache
-     
-     Try these steps in order and let me know what happens after each one! 🔧
-```
-
-### Scheduling
-```
-User: Can we schedule a meeting for next week?
-Bot: 📅 I'd be happy to help you schedule that meeting. To find the best time:
-     
-     • What type of meeting is this?
-     • How long should it be?
-     • Any preferred days or times?
-     • Who else will be attending?
-```
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-**QR Code Not Appearing**
-- Check terminal output for errors
-- Ensure WhatsApp Web works in browser
-- Try restarting the application
-
-**Python Bridge Not Working**
-- Verify Python dependencies: `pip install -r requirements.txt`
-- Check Python logs: `tail -f data/logs/python.log`
-- Ensure Python 3.9+ is installed
-
-**Agent Not Responding**
-- Check agent status: `/admin agent list`
-- Verify Anthropic API key
-- Check rate limits and quotas
-
-**Database Errors**
-- Ensure write permissions to `data/` directory
-- Check database file isn't corrupted
-- Run setup script: `npm run setup`
-
-### Getting Help
-
-1. **Check Logs**: Always start by checking application logs
-2. **Health Check**: Run `npm run health` to verify system status
-3. **Admin Commands**: Use `/admin stats` for real-time information
-4. **Documentation**: Refer to the original `plan.txt` for detailed architecture
-
-### Debug Mode
-
-Enable detailed logging:
-```env
-LOG_LEVEL=debug
-DEBUG_ENABLED=true
-```
-
-## 💰 Cost Estimation
-
-### Claude API Pricing (Sonnet 4)
-- **Input**: $3.00 per million tokens
-- **Output**: $15.00 per million tokens
-
-### Estimated Monthly Costs
-- **Light usage** (100 messages/day): ~$5-15/month
-- **Medium usage** (500 messages/day): ~$25-50/month  
-- **Heavy usage** (2000 messages/day): ~$100-200/month
-
-### Cost Optimization
-- Rate limiting prevents excessive usage
-- Context compression reduces token consumption
-- Agent routing minimizes unnecessary processing
-- Usage tracking provides cost visibility
-
-## 🔒 Security Best Practices
-
-1. **Environment Variables**: Never commit API keys to version control
-2. **Admin Numbers**: Limit admin access to trusted contacts only
-3. **Rate Limiting**: Enable aggressive rate limiting for production
-4. **Monitoring**: Review logs regularly for suspicious activity
-5. **Updates**: Keep dependencies updated for security patches
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- **Microsoft AutoGen** - Multi-agent conversation framework
-- **Anthropic Claude** - Advanced AI language model
-- **WhatsApp Web.js** - WhatsApp Web API library
-- **Node.js & Python** - Runtime environments
-
----
-
-**⚠️ Important Notes:**
-- This bot uses your personal WhatsApp number
-- Ensure compliance with WhatsApp's Terms of Service
-- Monitor usage to avoid rate limits
-- Regular backups recommended for production use
-- Test thoroughly before deploying to production
-
-**🎯 Next Steps:**
-1. Customize agent responses for your specific use case
-2. Add custom agents for specialized functionality  
-3. Integrate with external APIs and services
-4. Implement advanced analytics and reporting
-5. Set up monitoring and alerting for production
+[MIT](LICENSE)
