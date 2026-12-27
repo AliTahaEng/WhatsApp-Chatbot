@@ -26,6 +26,7 @@ A chatbot that answers on your own WhatsApp number. A Node.js process holds the 
 - **Voice notes and pictures** are written against Azure Whisper, Azure vision, Groq and local Whisper, and spoken answers against Google Gemini. They need their own keys and have no test here.
 - **PostgreSQL**: there is an adapter, but the dashboard's queries are written for SQLite. Use SQLite.
 - **No deployment**: no Docker image and no hosted version.
+- **Known advisories**: `npm audit` still names packages that `whatsapp-web.js` and `openai` 4 bring with them (the browser driver and `zod`); no fixed versions fit them yet.
 
 ## Run it
 
